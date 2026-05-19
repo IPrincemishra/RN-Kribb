@@ -1,10 +1,13 @@
-import { Text, View } from "react-native";
-
+import { useAuth } from "@clerk/expo";
+import { Redirect } from "expo-router";
 
 export default function Index() {
-  return (
-    <View>
-      <Text>Edit app/index.tsx to edit this screen df.</Text>
-    </View>
-  );
+
+  const { isSignedIn, isLoaded } = useAuth()
+
+  if (!isLoaded) return null;
+
+  if (isSignedIn) return <Redirect href="/(root)/(tabs)" />;
+
+  return <Redirect href="/sign-up" />;
 }
