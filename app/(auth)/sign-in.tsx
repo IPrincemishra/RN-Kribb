@@ -27,7 +27,7 @@ export default function SignIn() {
         })
 
         if (error) {
-            alert(error.message)
+            alert(error?.message)
             return;
         }
 
@@ -101,9 +101,9 @@ export default function SignIn() {
                     value={code}
                     onChangeText={setCode}
                 />
-                {errors.fields.code && (
+                {errors?.fields?.code && (
                     <Text className="text-red-500 mb-4">
-                        {errors.fields.code.message}
+                        {errors?.fields?.code?.message}
                     </Text>
                 )}
                 <TouchableOpacity
@@ -153,9 +153,9 @@ export default function SignIn() {
                     autoCapitalize="none"
                 />
                 {
-                    errors.fields.identifier && (
+                    errors?.fields?.identifier && (
                         <Text className="text-red-500 mb-4">
-                            {errors.fields.identifier.message}
+                            {errors?.fields?.identifier?.message}
                         </Text>
                     )
                 }
@@ -168,9 +168,9 @@ export default function SignIn() {
                     onChangeText={setPassword}
                     secureTextEntry
                 />
-                {errors.fields.password && (
+                {errors?.fields?.password && (
                     <Text className="text-red-500 mb-4">
-                        {errors.fields.password.message}
+                        {errors?.fields?.password?.message}
                     </Text>
                 )}
 
