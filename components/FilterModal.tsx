@@ -59,7 +59,7 @@ export default function FilterModal({
 
     const handleApply = () => {
         setMinPrice(localMin ? Number(localMin) : null)
-        setMinPrice(localMax ? Number(localMax) : null)
+        setMaxPrice(localMax ? Number(localMax) : null)
         onClose()
     }
 
@@ -188,17 +188,24 @@ export default function FilterModal({
                                 <TouchableOpacity
                                     key={p.label}
                                     onPress={() => {
-                                        setLocalMin(p.min ? String(p.max) : "");
-                                        setLocalMax(p.max ? String(p.max) : "")
-                                        setMinPrice(p.min)
-                                        setMaxPrice(p.max)
+                                        setLocalMin(p.min !== null && p.min !== undefined ? String(p.min) : "");
+                                        setLocalMax(p.max !== null && p.max !== undefined ? String(p.max) : "");
+                                        setMinPrice(p.min);
+                                        setMaxPrice(p.max);
                                     }}
-                                    className={`px-3 py-1.5 rounded-full border ${active ? "bg-blue-50 border-blue-300" : "bg-white border-gray-200"}`}
+                                    className={`px-3 py-1.5 rounded-full border ${active
+                                        ? "bg-blue-50 border-blue-300"
+                                        : "bg-white border-gray-200"
+                                        }`}
                                 >
-                                    <Text className={`text-sm font-bold ${active ? "text-blue-600" : "text-gray-500"}`}>
+                                    <Text
+                                        className={`text-sm font-bold ${active ? "text-blue-600" : "text-gray-500"
+                                            }`}
+                                    >
                                         {p.label}
                                     </Text>
-                                </TouchableOpacity>)
+                                </TouchableOpacity>
+                            )
                         })}
                     </View>
                 </ScrollView>

@@ -1,25 +1,34 @@
 import FilterModal from "@/components/FilterModal";
+import SelectedChip from "@/components/SelectedChip";
+import { supabase } from "@/lib/supabase";
+import { formatPrice } from "@/lib/utils";
 import { useFilterStore } from "@/store/filterStore";
 import { Property } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+    FlatList,
+    ActivityIndicator,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SearchScreen() {
+    const [results, setResults] = useState<Property[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [showFilters, setShowFilters] = useState(false);
 
-    const [results, setResults] = useState<Property[]>([])
-    const [loading, setLoading] = useState(false)
-    const [showFilters, setShowFilters] = useState(false)
-
-    const { openFilters } = useLocalSearchParams<{ openFilters?: string }>()
+    const { openFilters } = useLocalSearchParams<{ openFilters?: string }>();
 
     useEffect(() => {
         if (openFilters === "true") {
-            setShowFilters(true)
+            setShowFilters(true);
         }
-    }, [openFilters])
+    }, [openFilters]);
 
     const {
         serach,
@@ -31,15 +40,58 @@ export default function SearchScreen() {
         setType,
         setBedrooms,
         setMinPrice,
-        setMaxPrice
-    } = useFilterStore()
+        setMaxPrice,
+    } = useFilterStore();
 
     const activeFilterCount = [
         type !== null,
         bedrooms !== null,
         minPrice !== null,
         maxPrice !== null,
-    ].filter(Boolean).length
+    ].filter(Boolean).length;
+
+    useEffect(() => {
+        fetchResults();
+    }, [serach, type, bedrooms, minPrice, maxPrice]);
+
+    const fetchResults = async () => {
+        setLoading(true);
+
+        let query = supabase.from("properties").select("*");
+
+        if (serach) {
+            query = query.or(`title.ilike.%${serach}%,city.ilike.%${serach}%`);
+        }
+
+        if (type !== null) {
+            query = query.eq("type", type);
+        }
+
+        if (bedrooms !== null) {
+            query = query.eq("bedrooms", bedrooms);
+        }
+
+        if (minPrice !== null) {
+            query = query.gte("price", minPrice);
+        }
+
+        if (maxPrice !== null) {
+            query = query.lte("price", maxPrice);
+        }
+
+        const { data, error } = await query.order("created_at", {
+            ascending: false,
+        });
+
+        if (error) {
+            console.log("Search error:", error.message);
+            setResults([]);
+        } else {
+            setResults(data ?? []);
+        }
+
+        setLoading(false);
+    };
 
     return (
         <SafeAreaView className="flex-1 bg-gray-50">
@@ -47,17 +99,24 @@ export default function SearchScreen() {
                 <Text className="text-2xl font-bold text-gray-900 mb-4">
                     Find Property
                 </Text>
+
                 <View className="flex-row items-center gap-3">
-                    <View className="flex-1 flex-row items-center bg-white rounded-2xl px-4 gap-3"
+                    <View
+                        className="flex-1 flex-row items-center bg-white rounded-2xl px-4 gap-3"
                         style={{
                             shadowColor: "#000",
                             shadowOffset: { width: 0, height: 1 },
                             shadowOpacity: 0.06,
                             shadowRadius: 6,
-                            elevation: 2
+                            elevation: 2,
                         }}
                     >
-                        <Ionicons name="search-outline" size={18} color="#9CA3AF" />
+                        <Ionicons
+                            name="search-outline"
+                            size={18}
+                            color="#9CA3AF"
+                        />
+
                         <TextInput
                             className="flex-1 py-3 text-gray-800"
                             placeholder="Search by title or city..."
@@ -69,27 +128,36 @@ export default function SearchScreen() {
 
                         {serach.length > 0 && (
                             <TouchableOpacity onPress={() => setSearch("")}>
-                                <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+                                <Ionicons
+                                    name="close-circle"
+                                    size={18}
+                                    color="#9CA3AF"
+                                />
                             </TouchableOpacity>
                         )}
                     </View>
+
                     <TouchableOpacity
                         onPress={() => setShowFilters(true)}
-                        className={`w-12 h-12 rounded-2xl items-center justify-center ${activeFilterCount > 0 ? "bg-blue-600" : "bg-white"}`}
+                        className={`w-12 h-12 rounded-2xl items-center justify-center ${activeFilterCount > 0 ? "bg-blue-600" : "bg-white"
+                            }`}
                         style={{
                             shadowColor: "#000",
                             shadowOffset: { width: 0, height: 1 },
                             shadowOpacity: 0.06,
                             shadowRadius: 6,
-                            elevation: 2
+                            elevation: 2,
                         }}
                     >
-                        <Ionicons name="options-outline" size={18} color={activeFilterCount > 0 ? "#fff" : "#374151"} />
+                        <Ionicons
+                            name="options-outline"
+                            size={18}
+                            color={activeFilterCount > 0 ? "#fff" : "#374151"}
+                        />
+
                         {activeFilterCount > 0 && (
                             <View className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full items-center justify-center">
-                                <Text
-                                    className="text-white text-[9px] font-bold"
-                                >
+                                <Text className="text-white text-[9px] font-bold">
                                     {activeFilterCount}
                                 </Text>
                             </View>
@@ -97,27 +165,48 @@ export default function SearchScreen() {
                     </TouchableOpacity>
                 </View>
 
-                {/* Filter chips */}
                 {activeFilterCount > 0 && (
                     <View className="flex-row flex-wrap gap-2 mt-3">
-                        {type && (
-                            <View className="flex-row items-center bg-blue-50 border border-blue-200 rounded-full px-3 py-1 gap-1">
-                                <Text className="text-blue-700 text-xs font-semibold capitalize">
-                                    {type}
-                                </Text>
-                            </View>
-                        )}
+                        <SelectedChip
+                            value={type}
+                            onRemove={() => setType(null)}
+                        />
+
+                        <SelectedChip
+                            value={bedrooms !== null ? `${bedrooms} Beds` : null}
+                            iconName="bed-outline"
+                            onRemove={() => setBedrooms(null)}
+                        />
+
+                        <SelectedChip
+                            value={
+                                minPrice !== null
+                                    ? `Min ${formatPrice(minPrice)}`
+                                    : null
+                            }
+                            iconName="cash-outline"
+                            onRemove={() => setMinPrice(null)}
+                        />
+
+                        <SelectedChip
+                            value={
+                                maxPrice !== null
+                                    ? `Max ${formatPrice(maxPrice)}`
+                                    : null
+                            }
+                            iconName="cash-outline"
+                            onRemove={() => setMaxPrice(null)}
+                        />
                     </View>
                 )}
             </View>
 
             {/* Result */}
 
-            {/* Filter Modal */}
-
-            <FilterModal visible={showFilters} onClose={() => setShowFilters(false)} />
-
+            <FilterModal
+                visible={showFilters}
+                onClose={() => setShowFilters(false)}
+            />
         </SafeAreaView>
-    )
-
+    );
 }
