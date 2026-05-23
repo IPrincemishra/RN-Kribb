@@ -1,4 +1,6 @@
+import FeaturedCard from "@/components/FeaturedCard";
 import FilterModal from "@/components/FilterModal";
+import PropertyCard from "@/components/PropertyCard";
 import SelectedChip from "@/components/SelectedChip";
 import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/utils";
@@ -202,6 +204,31 @@ export default function SearchScreen() {
             </View>
 
             {/* Result */}
+            <FlatList
+                data={results}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ padding: 20, paddingBottom: 100 }}
+                showsVerticalScrollIndicator={false}
+                ListHeaderComponent={
+                    <Text className="text-sm text-gray-400 mb-4">
+                        {loading ? "Searching..." : `${results.length} Properties`}
+                    </Text>
+                }
+
+                renderItem={({ item }) => <PropertyCard property={item} />}
+                ListEmptyComponent={
+                    !loading ? (
+                        <View className="items-center py-10">
+                            <Text className="text-gray-400">No properties found</Text>
+                            <Text className="text-gray-300 text-sm mt-1">
+                                Try a different search or adjust filters
+                            </Text>
+                        </View>
+                    ) : (
+                        <ActivityIndicator size={"large"} color={"#2563EB"} className="py-20" />
+                    )
+                }
+            />
 
             <FilterModal
                 visible={showFilters}
