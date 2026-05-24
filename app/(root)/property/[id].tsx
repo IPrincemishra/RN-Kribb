@@ -8,10 +8,16 @@ import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Dimensions, FlatList, Image, NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Dimensions, FlatList, Image, Linking, NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview"
+import ImageViewing from "react-native-image-viewing"
+
+
 const { width } = Dimensions.get("window")
+
+const ADMIN_PHONE = process.env.ADMIN_PHONE
+
 
 export default function PropertyDetail() {
 
@@ -44,6 +50,44 @@ export default function PropertyDetail() {
     const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
         const index = Math.round(e.nativeEvent.contentOffset.x / width)
         setActiveIndex(index)
+    }
+
+    const handleContact = () => {
+        const msg = `Hi! I'm interested in the property: ${property?.title}`
+
+        const url = `https://wa.me/${ADMIN_PHONE}?text=${encodeURIComponent(msg)}`
+
+        Linking.openURL(url)
+    }
+
+    const handleMarkSold = () => {
+        Alert.alert("Mark as Sold", "Are you Sure?", [
+            { text: "Cancel", style: "cancel" },
+            {
+                text: "Mark Sold",
+                onPress: async () => {
+                    await authSupabase
+                        .from("properties")
+                        .update({ is_sold: true })
+                        .eq("id", id);
+                    setProperty((prev) => (prev ? { ...prev, is_sold: true } : prev))
+                }
+            }
+        ])
+    }
+
+    const handleDelete = () => {
+        Alert.alert("Delete Property", "Are you sure?", [
+            { text: "Cancel", style: "cancel" },
+            {
+                text: "Delete",
+                style: "destructive",
+                onPress: async () => {
+                    await authSupabase.from("properties").delete().eq("id", id);
+                    router.replace("/(root)/(tabs)")
+                }
+            }
+        ])
     }
 
     if (!property) {
@@ -192,12 +236,60 @@ https://www.openstreetmap.org/export/embed.html?bbox=${longitude - 0.003
 
                         })}
                     >
-                        <WebView source={{ uri: mapUrl }} style={{ flex: 1 }} scrollEnabled={false} pointerEvents="none" />
-
+                        <WebView
+                            source={{ uri: mapUrl }}
+                            style={{ flex: 1 }}
+                            scrollEnabled={false}
+                            pointerEvents="none"
+                        />
+                        <View className="absolute bottom-3 right-3 bg-white/90 px-3 py-1 rounded-full flex-row items-center gap-1">
+                            <Ionicons name="expand-outline" size={12} color={"#374151"} />
+                            <Text className="text-gray-600 text-xs font-medium">
+                                Tap to expand
+                            </Text>
+                        </View>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        onPress={handleContact}
+                        className="flex-row items-center justify-center gap-2 bg-green-600 py-4 rounded-2xl mb-4">
+                        <Ionicons name="logo-whatsapp" size={20} color={"white"} />
+                        <Text className="text-white font-bold text-base">
+                            Contact Agent
+                        </Text>
                     </TouchableOpacity>
 
+                    {
+                        isAdmin && (
+                            <View className="flex-row gap-3">
+                                {!property.is_sold && (
+                                    <TouchableOpacity
+                                        onPress={handleMarkSold}
+                                        className="flex-1 flex-row items-center justify-center gap-2 bg-amber-50 py-4 rounded-2xl border border-amber-200">
+                                        <Ionicons name="checkmark-circle-outline" size={18} color={"#D97706"} />
+                                        <Text className="text-amber-600 font-semibold">
+                                            Mark Sold
+                                        </Text>
+                                    </TouchableOpacity>
+                                )}
+                                <TouchableOpacity
+                                    onPress={handleDelete}
+                                    className="flex-1 flex-row items-center justify-center gap-2 bg-red-50 py-4 rounded-2xl border border-red-200">
+                                    <Ionicons name="trash-outline" size={18} color={"#EF4444"} />
+                                    <Text className="text-red-500 font-semibold">
+                                        Delete
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        )
+                    }
                 </View>
             </ScrollView>
+            <ImageViewing
+                images={property.images.map((uri) => ({ uri }))}
+                imageIndex={activeIndex}
+                visible={imageViewerVisible}
+                onRequestClose={() => setImageViewerVisible(false)}
+            />
         </View>
     )
 }

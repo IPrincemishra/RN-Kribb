@@ -43,7 +43,12 @@ https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.001
                         {address}
                     </Text>
                 </View>
-                <TouchableOpacity onPress={() => Linking.openURL(`https://www.google.com/maps?q=${lat},${lng}`)} className="flex-row items-center gap-1 bg-blue-50 px-3 py-2 rounded-full">
+                <TouchableOpacity
+                    onPress={() =>
+                        Linking.openURL(`https://www.google.com/maps?q=${lat},${lng}`)
+                    }
+                    className="flex-row items-center gap-1 bg-blue-50 px-3 py-2 rounded-full"
+                >
                     <Ionicons name="navigate-outline" size={14} color={"#2563EB"} />
                     <Text className="text-blue-600 text-xs font-semibold">
                         Google Maps
